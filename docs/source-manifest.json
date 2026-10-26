@@ -19,7 +19,7 @@
     {
       "file": "deploy/systemd/s-ui.service",
       "production_sha256": "b1ac3f103c555a5889188f65d8ab738001d1602fef2c14789321e47bb44698e3",
-      "export_sha256": "b1ac3f103c555a5889188f65d8ab738001d1602fef2c14789321e47bb44698e3"
+      "export_sha256": "bd28d91c86c650b417c2250fe1388460906c63e1586575cd9e712d02e84acfb4"
     },
     {
       "file": "deploy/systemd/s-ui-clash-sub-proxy.service",
