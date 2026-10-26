@@ -1,0 +1,39 @@
+import copy
+import importlib.util
+from pathlib import Path
+import unittest
+import yaml
+
+ROOT=Path(__file__).resolve().parents[1]
+spec=importlib.util.spec_from_file_location('subscription', ROOT/'src/subscription_proxy.py')
+m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+
+class SubscriptionTests(unittest.TestCase):
+ def fixture(self):
+  return {'proxies':[
+   {'name':'test-v6-vless','type':'vless','server':'2001:db8::10','port':443,'network':'ws','tls':True},
+   {'name':'test-v6-tuic','type':'tuic','server':'2001:db8::10','port':443}],
+   'rules':['DOMAIN-SUFFIX,cn,DIRECT','DOMAIN-SUFFIX,edu.cn,DIRECT','GEOIP,CN,DIRECT','MATCH,Proxy']}
+ def test_protocols_groups_and_fallback(self):
+  y=yaml.safe_load(m.patch_clash(yaml.safe_dump(self.fixture()).encode()))
+  nodes=[p for p in y['proxies'] if p['type'] in ('tuic','vless')]
+  self.assertEqual(len(nodes),4)
+  self.assertEqual(y['proxy-groups'][0]['proxies'][0],m.GROUP_NAMES['tuic'])
+  for group in y['proxy-groups'][1:]:
+   self.assertIn('IPv6',group['proxies'][0]);self.assertIn('IPv4',group['proxies'][1])
+  self.assertTrue(y['geo-auto-update']);self.assertEqual(y['geo-update-interval'],24)
+  self.assertEqual(y['log-level'],'warning');self.assertTrue(y['profile']['store-selected'])
+ def test_auth_guard_and_rule_dedup(self):
+  x=self.fixture();x['rules']+=['DOMAIN-SUFFIX,cn,DIRECT']
+  y=yaml.safe_load(m.patch_clash(yaml.safe_dump(x).encode()))
+  self.assertEqual(len(y['rules']),len(set(y['rules'])))
+  self.assertTrue(y['rules'][0].startswith('AND,((NETWORK,UDP),(DST-PORT,443)'))
+  self.assertIn('DOMAIN-SUFFIX,openai.com,'+m.TOP_GROUP_NAME,y['rules'][:6])
+  self.assertNotIn('DOMAIN-SUFFIX,edu.cn,DIRECT-V6',y['rules'])
+ def test_expiry_preserved(self):
+  self.assertEqual(m.subscription_userinfo_with_reset('expire=123; upload=2'),'expire=123; upload=2')
+  self.assertIn('expire=',m.subscription_userinfo_with_reset('upload=2; expire=0'))
+ def test_invalid_payload(self):
+  with self.assertRaises(ValueError):m.patch_clash(b'[]')
+
+if __name__=='__main__':unittest.main()

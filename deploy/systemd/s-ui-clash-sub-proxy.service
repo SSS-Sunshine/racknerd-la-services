@@ -1,0 +1,24 @@
+[Unit]
+Description=s-ui Clash subscription compatibility proxy
+After=network-online.target s-ui.service
+Wants=network-online.target
+Requires=s-ui.service
+
+[Service]
+EnvironmentFile=-/etc/racknerd-la-services.env
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/libexec/s-ui-clash-sub-proxy.py
+Restart=on-failure
+RestartSec=3s
+User=root
+Group=root
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/etc/letsencrypt
+RestrictAddressFamilies=AF_INET AF_INET6
+MemoryMax=64M
+
+[Install]
+WantedBy=multi-user.target

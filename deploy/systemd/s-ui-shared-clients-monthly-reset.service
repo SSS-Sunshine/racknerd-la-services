@@ -1,0 +1,8 @@
+[Unit]
+Description=Reset all 1000 GiB s-ui client quotas for the new calendar month
+After=network.target
+
+[Service]
+EnvironmentFile=-/etc/racknerd-la-services.env
+Type=oneshot
+ExecStart=/bin/sh /usr/local/libexec/s-ui-reset-shared-monthly.sh

@@ -1,0 +1,10 @@
+[Unit]
+Description=Reset all 1000 GiB s-ui client quotas on the first day of each month
+
+[Timer]
+OnCalendar=*-*-01 00:00:00 Asia/Shanghai
+Persistent=true
+Unit=s-ui-shared-clients-monthly-reset.service
+
+[Install]
+WantedBy=timers.target

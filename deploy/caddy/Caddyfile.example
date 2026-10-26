@@ -1,0 +1,36 @@
+{
+    admin 127.0.0.1:2019
+    servers {
+        protocols h1 h2
+        max_header_size 64KB
+        timeouts {
+            read_header 10s
+            idle 2m
+        }
+    }
+}
+
+# Configure Caddy's environment separately; systemd proxy env is not inherited.
+http://{$SERVER_IPV4}, http://[{$SERVER_IPV6}] {
+    handle /.well-known/acme-challenge/* {
+        root * /var/lib/letsencrypt
+        file_server
+    }
+    handle {
+        redir https://{host}{uri} permanent
+    }
+}
+
+https://{$SERVER_IPV4}, https://[{$SERVER_IPV6}] {
+    tls /etc/caddy/certs/librespeed/fullchain.pem /etc/caddy/certs/librespeed/privkey.pem
+    @vless_ws path {$VLESS_WS_PATH}
+    handle @vless_ws {
+        reverse_proxy 127.0.0.1:57632
+    }
+    handle {
+        reverse_proxy 127.0.0.1:8989
+    }
+}
+
+# Additional production domain sites are intentionally excluded: they are unrelated
+# to the subscription stack and may contain private hostnames or credentials.
