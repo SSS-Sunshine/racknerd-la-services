@@ -1,7 +1,8 @@
 # 洛杉矶服务器订阅与服务代码
 
-私有运维代码仓库，收录从生产服务器提取并脱敏的自定义订阅、配额重置、systemd和
-证书续期集成。导出日期：2026-10-26。此目录是独立Git仓库，不包含上层工作区历史。
+这是给独立 VPS 使用的部署分享包。以私有仓库提交 `63d575f` 的脱敏版本为基础，
+补上局域网 TUN 绕过、IPv4 单栈模板和新机部署步骤。解压后从
+[部署手册](docs/deployment.md) 开始。包内不含 Git 历史。
 
 ## 包含内容
 
@@ -10,10 +11,13 @@
 - `scripts/monthly_reset.sh`：停止写入、执行重置、恢复服务。
 - `deploy/systemd/`：s-ui、订阅服务、重置service和timer。
 - `deploy/certbot/`：订阅、Caddy和1Panel证书部署钩子。
-- `deploy/caddy/Caddyfile.example`：HTTP-01、VLESS WebSocket及测速站的脱敏模板。
+- `deploy/caddy/`：首次证书签发、IPv4 单栈和双栈 Caddy 模板。
+- `deploy/server.env.example`：订阅服务环境变量模板。
+- `deploy/clash/routing-rules.example.yaml`：生产分流规则的脱敏参考片段。
 - `tests/`：不含生产凭据的离线回归测试。
 - `scripts/check_secrets.py`：提交前敏感信息与禁入文件检查。
-- `docs/`：部署、规则设计、故障诊断和源文件哈希清单。
+- `docs/`：部署、规则设计、故障诊断及原始归档的来源清单。来源清单对应
+  基线提交，分享包中修改过的文件以外部 ZIP 校验值为准。
 
 订阅功能包括TUIC优先、同协议IPv6优先/IPv4回退、独立用户、国内/阿里直连、
 OpenAI登录域名固定代理及UDP/443防直连、GEO每24小时更新、节点选择缓存、warning日志。
@@ -35,7 +39,8 @@ python scripts/check_secrets.py
 
 本仓库不是完整服务器镜像。s-ui、sing-box、Caddy、Certbot、1Panel及LibreSpeed是
 上游软件，通过官方渠道安装，遵守各自许可证；未将二进制或第三方整仓复制到此处。
-生产导出记录的s-ui基线为1.5.5/sing-box1.13.18，升级前需重新验证协议互操作和DB schema。
+生产导出记录的 s-ui 基线为 1.5.5 和 sing-box 1.13.18。新机可从上游选择维护中的版本，
+先用测试用户验证该版本生成的订阅和数据库结构，再启用月度配额功能。
 私有仓库本身不自动授予外部人员许可证，未额外指定开源许可证。
 
 部署步骤见 [docs/deployment.md](docs/deployment.md)，故障与限制见

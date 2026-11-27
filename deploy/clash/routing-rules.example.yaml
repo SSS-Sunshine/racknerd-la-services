@@ -1,0 +1,42 @@
+# Sanitized routing excerpt. Reserved example addresses replace both production IPs.
+# The generated subscription defines DIRECT-V6 and the 美国洛杉矶 selector.
+rules:
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,169.254.0.0/16,DIRECT,no-resolve
+  - AND,((NETWORK,UDP),(DST-PORT,443),(OR,((DOMAIN-SUFFIX,openai.com),(DOMAIN-SUFFIX,chatgpt.com),(DOMAIN-SUFFIX,oaistatic.com),(DOMAIN-SUFFIX,oaiusercontent.com),(DOMAIN-SUFFIX,auth0.com)))),REJECT
+  - DOMAIN-SUFFIX,openai.com,美国洛杉矶
+  - DOMAIN-SUFFIX,chatgpt.com,美国洛杉矶
+  - DOMAIN-SUFFIX,oaistatic.com,美国洛杉矶
+  - DOMAIN-SUFFIX,oaiusercontent.com,美国洛杉矶
+  - DOMAIN-SUFFIX,auth0.com,美国洛杉矶
+  - DOMAIN-SUFFIX,bing.com,DIRECT-V6
+  - DOMAIN-SUFFIX,bing.net,DIRECT-V6
+  - DOMAIN-SUFFIX,bing123.com,DIRECT-V6
+  - DOMAIN-SUFFIX,msedge.net,DIRECT-V6
+  - DOMAIN-SUFFIX,msn.com,DIRECT-V6
+  - DOMAIN-SUFFIX,aliyun.com,DIRECT-V6
+  - DOMAIN-SUFFIX,aliyuncs.com,DIRECT-V6
+  - DOMAIN-SUFFIX,alibabacloud.com,DIRECT-V6
+  - DOMAIN-SUFFIX,aliyun-inc.com,DIRECT-V6
+  - DOMAIN-SUFFIX,alibabadns.com,DIRECT-V6
+  - DOMAIN-SUFFIX,alidns.com,DIRECT-V6
+  - DOMAIN-SUFFIX,aliyundrive.com,DIRECT-V6
+  - DOMAIN-SUFFIX,alicdn.com,DIRECT-V6
+  - GEOSITE,aliyun,DIRECT-V6
+  - DOMAIN-SUFFIX,local,DIRECT
+  - DOMAIN-SUFFIX,lan,DIRECT
+  - DOMAIN-SUFFIX,cn,DIRECT-V6
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
+  - GEOIP,CN,DIRECT-V6
+  - IP-CIDR,192.0.2.10/32,DIRECT,no-resolve
+  - IP-CIDR6,2001:db8::10/128,DIRECT,no-resolve
+  - MATCH,美国洛杉矶
+tun:
+  route-exclude-address:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 169.254.0.0/16

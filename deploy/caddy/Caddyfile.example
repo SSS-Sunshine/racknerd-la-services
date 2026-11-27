@@ -11,13 +11,23 @@
 }
 
 # Configure Caddy's environment separately; systemd proxy env is not inherited.
-http://{$SERVER_IPV4}, http://[{$SERVER_IPV6}] {
+http://{$SERVER_IPV4} {
     handle /.well-known/acme-challenge/* {
         root * /var/lib/letsencrypt
         file_server
     }
     handle {
-        redir https://{host}{uri} permanent
+        redir https://{$SERVER_IPV4}{uri} permanent
+    }
+}
+
+http://[{$SERVER_IPV6}] {
+    handle /.well-known/acme-challenge/* {
+        root * /var/lib/letsencrypt
+        file_server
+    }
+    handle {
+        redir https://[{$SERVER_IPV6}]{uri} permanent
     }
 }
 
@@ -28,7 +38,7 @@ https://{$SERVER_IPV4}, https://[{$SERVER_IPV6}] {
         reverse_proxy 127.0.0.1:57632
     }
     handle {
-        reverse_proxy 127.0.0.1:8989
+        respond "OK" 200
     }
 }
 

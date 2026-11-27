@@ -1,0 +1,11 @@
+# Temporary HTTP-only Caddyfile for first issuance on a fresh host.
+# Bracketed IPv6 is required. Remove the IPv6 site label for an IPv4-only server.
+http://{$SERVER_IPV4}, http://[{$SERVER_IPV6}] {
+    handle /.well-known/acme-challenge/* {
+        root * /var/lib/letsencrypt
+        file_server
+    }
+    handle {
+        respond "ACME bootstrap" 200
+    }
+}

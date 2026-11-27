@@ -27,11 +27,19 @@ IPV4_FALLBACK_HOST = os.environ.get("SERVER_IPV4", "192.0.2.10")
 IPV6_HOST = os.environ.get("SERVER_IPV6", "2001:db8::10")
 PUBLISHED_FALLBACK_PORT = int(os.environ.get("PROXY_PORT", "443"))
 TOP_GROUP_NAME = os.environ.get("TOP_GROUP_NAME", "美国洛杉矶")
+NODE_NAME_PREFIX = os.environ.get("NODE_NAME_PREFIX", "自建 VPS")
 DIRECT_V6_NAME = "DIRECT-V6"
 DIRECT_LA_RULES = {
     f"IP-CIDR,{IPV4_FALLBACK_HOST}/32,DIRECT,no-resolve",
-    f"IP-CIDR6,{IPV6_HOST}/128,DIRECT,no-resolve",
 }
+if IPV6_HOST:
+    DIRECT_LA_RULES.add(f"IP-CIDR6,{IPV6_HOST}/128,DIRECT,no-resolve")
+LAN_BYPASS_CIDRS = (
+    "10.0.0.0/8",
+    "172.16.0.0/12",
+    "192.168.0.0/16",
+    "169.254.0.0/16",
+)
 DIRECT_V6_RULES = {
     "DOMAIN-SUFFIX,bing.com,DIRECT",
     "DOMAIN-SUFFIX,bing.net,DIRECT",
@@ -157,7 +165,7 @@ def node_display_name(protocol, ipv6):
         raise ValueError(f"Unsupported display protocol: {protocol}")
     if not ipv6:
         return ipv4_name
-    return f"RN-158｜{protocol_name}｜IPv6 主用｜{transport}"
+    return f"{NODE_NAME_PREFIX}｜{protocol_name}｜IPv6 主用｜{transport}"
 
 
 def patch_clash_rule_target(rule):
@@ -371,7 +379,18 @@ def patch_clash(payload):
             "DOMAIN-SUFFIX,edu.cn," + DIRECT_V6_NAME,
             "DOMAIN-SUFFIX,ac.cn," + DIRECT_V6_NAME,
         } if cn_rule in unique_rules else set()
-        config["rules"] = [rule for rule in unique_rules if rule not in redundant]
+        lan_rules = [f"IP-CIDR,{cidr},DIRECT,no-resolve" for cidr in LAN_BYPASS_CIDRS]
+        config["rules"] = lan_rules + [
+            rule for rule in unique_rules if rule not in redundant and rule not in lan_rules
+        ]
+
+    tun = config.setdefault("tun", {})
+    if not isinstance(tun, dict):
+        raise ValueError("Clash tun is not a YAML mapping")
+    exclusions = tun.get("route-exclude-address", [])
+    if not isinstance(exclusions, list):
+        raise ValueError("Clash tun route-exclude-address is not a list")
+    tun["route-exclude-address"] = list(dict.fromkeys([*exclusions, *LAN_BYPASS_CIDRS]))
 
     return yaml.safe_dump(
         config,

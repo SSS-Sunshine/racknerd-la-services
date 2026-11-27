@@ -27,9 +27,19 @@ class SubscriptionTests(unittest.TestCase):
   x=self.fixture();x['rules']+=['DOMAIN-SUFFIX,cn,DIRECT']
   y=yaml.safe_load(m.patch_clash(yaml.safe_dump(x).encode()))
   self.assertEqual(len(y['rules']),len(set(y['rules'])))
-  self.assertTrue(y['rules'][0].startswith('AND,((NETWORK,UDP),(DST-PORT,443)'))
-  self.assertIn('DOMAIN-SUFFIX,openai.com,'+m.TOP_GROUP_NAME,y['rules'][:6])
+  offset=len(m.LAN_BYPASS_CIDRS)
+  self.assertTrue(y['rules'][offset].startswith('AND,((NETWORK,UDP),(DST-PORT,443)'))
+  self.assertIn('DOMAIN-SUFFIX,openai.com,'+m.TOP_GROUP_NAME,y['rules'][offset:offset+6])
   self.assertNotIn('DOMAIN-SUFFIX,edu.cn,DIRECT-V6',y['rules'])
+ def test_lan_bypass_preserves_existing_exclusions(self):
+  x=self.fixture()
+  x['tun']={'route-exclude-address':['100.64.0.0/10','10.0.0.0/8']}
+  x['rules']+=['IP-CIDR,10.0.0.0/8,DIRECT,no-resolve']
+  y=yaml.safe_load(m.patch_clash(yaml.safe_dump(x).encode()))
+  self.assertEqual(y['tun']['route-exclude-address'],['100.64.0.0/10',*m.LAN_BYPASS_CIDRS])
+  for cidr,rule in zip(m.LAN_BYPASS_CIDRS,y['rules'],strict=False):
+   self.assertEqual(rule,f'IP-CIDR,{cidr},DIRECT,no-resolve')
+   self.assertEqual(y['rules'].count(rule),1)
  def test_expiry_preserved(self):
   self.assertEqual(m.subscription_userinfo_with_reset('expire=123; upload=2'),'expire=123; upload=2')
   self.assertIn('expire=',m.subscription_userinfo_with_reset('upload=2; expire=0'))
