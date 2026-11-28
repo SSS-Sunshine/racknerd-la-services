@@ -27,7 +27,7 @@ class SubscriptionTests(unittest.TestCase):
   x=self.fixture();x['rules']+=['DOMAIN-SUFFIX,cn,DIRECT']
   y=yaml.safe_load(m.patch_clash(yaml.safe_dump(x).encode()))
   self.assertEqual(len(y['rules']),len(set(y['rules'])))
-  offset=len(m.LAN_BYPASS_CIDRS)
+  offset=len(m.LAN_BYPASS_CIDRS)+len(m.LOCAL_MULTICAST_AND_IPV6)
   self.assertTrue(y['rules'][offset].startswith('AND,((NETWORK,UDP),(DST-PORT,443)'))
   self.assertIn('DOMAIN-SUFFIX,openai.com,'+m.TOP_GROUP_NAME,y['rules'][offset:offset+6])
   self.assertNotIn('DOMAIN-SUFFIX,edu.cn,DIRECT-V6',y['rules'])
@@ -40,6 +40,19 @@ class SubscriptionTests(unittest.TestCase):
   for cidr,rule in zip(m.LAN_BYPASS_CIDRS,y['rules'],strict=False):
    self.assertEqual(rule,f'IP-CIDR,{cidr},DIRECT,no-resolve')
    self.assertEqual(y['rules'].count(rule),1)
+ def test_webrtc_routing_precedes_regional_direct_without_proxying_lan(self):
+  fixture = self.fixture()
+  local_rules = [
+   'DOMAIN-SUFFIX,local,DIRECT',
+   'IP-CIDR,100.64.0.0/10,DIRECT,no-resolve',
+  ]
+  fixture['rules'].extend(local_rules + [m.WEBRTC_ROUTE, m.PUBLIC_UDP_ROUTE])
+  rules = yaml.safe_load(m.patch_clash(yaml.safe_dump(fixture).encode()))['rules']
+  quic_guard = next(rule for rule in rules if rule.startswith('AND,((NETWORK,UDP),(DST-PORT,443)'))
+  next_rules = [quic_guard, m.WEBRTC_ROUTE, m.PUBLIC_UDP_ROUTE, 'GEOIP,CN,DIRECT-V6', 'MATCH,' + m.TOP_GROUP_NAME]
+  self.assertEqual([r for r in rules if r in next_rules], next_rules)
+  for rule in [*local_rules, *m.LOCAL_MULTICAST_AND_IPV6]:
+   self.assertLess(rules.index(rule), rules.index(quic_guard))
  def test_expiry_preserved(self):
   self.assertEqual(m.subscription_userinfo_with_reset('expire=123; upload=2'),'expire=123; upload=2')
   self.assertIn('expire=',m.subscription_userinfo_with_reset('upload=2; expire=0'))

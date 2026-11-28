@@ -6,6 +6,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 BLOCKED_SUFFIXES = {'.pem','.key','.crt','.db','.sqlite','.etl','.pcap','.pcapng','.log','.exe','.zip','.gz'}
+# These are the base addresses of the standard multicast ranges in the LAN rules.
+MULTICAST_RANGE_BASES = {'224.0.0.0', 'ff00::'}
 PATTERNS = [
  re.compile(r'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----'),
  re.compile(r'\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})'),
@@ -27,11 +29,11 @@ for p in ROOT.rglob('*'):
  for candidate in re.findall(r'(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])',text):
   try: address=ipaddress.ip_address(candidate)
   except ValueError: continue
-  if address.is_global: errors.append((str(p.relative_to(ROOT)),'public production address'))
+  if address.is_global and str(address) not in MULTICAST_RANGE_BASES: errors.append((str(p.relative_to(ROOT)),'public production address'))
  for candidate in re.findall(r'(?<![\w:])[0-9a-fA-F]*:[0-9a-fA-F:]+(?![\w:])',text):
   try: address=ipaddress.ip_address(candidate)
   except ValueError: continue
-  if address.version==6 and address.is_global: errors.append((str(p.relative_to(ROOT)),'public IPv6 address'))
+  if address.version==6 and address.is_global and str(address) not in MULTICAST_RANGE_BASES: errors.append((str(p.relative_to(ROOT)),'public IPv6 address'))
 if errors:
  for name,reason in errors: print(name,reason)
  sys.exit(1)

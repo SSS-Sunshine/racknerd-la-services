@@ -40,6 +40,25 @@ LAN_BYPASS_CIDRS = (
     "192.168.0.0/16",
     "169.254.0.0/16",
 )
+LAN_DIRECT_RULES = {
+    "DOMAIN-SUFFIX,local,DIRECT",
+    "DOMAIN-SUFFIX,lan,DIRECT",
+    "IP-CIDR,127.0.0.0/8,DIRECT,no-resolve",
+    "IP-CIDR,100.64.0.0/10,DIRECT,no-resolve",
+}
+LOCAL_MULTICAST_AND_IPV6 = (
+    "IP-CIDR,224.0.0.0/4,DIRECT,no-resolve",
+    "IP-CIDR,255.255.255.255/32,DIRECT,no-resolve",
+    "IP-CIDR6,::1/128,DIRECT,no-resolve",
+    "IP-CIDR6,fe80::/10,DIRECT,no-resolve",
+    "IP-CIDR6,ff00::/8,DIRECT,no-resolve",
+)
+WEBRTC_ROUTE = (
+    r"OR,((DOMAIN-REGEX,(^|\.)(stun|turn)[0-9]*[.-]),"
+    "(DST-PORT,3478-3481),(DST-PORT,5349),(DST-PORT,19302-19309)),"
+    + TOP_GROUP_NAME
+)
+PUBLIC_UDP_ROUTE = f"NETWORK,UDP,{TOP_GROUP_NAME}"
 DIRECT_V6_RULES = {
     "DOMAIN-SUFFIX,bing.com,DIRECT",
     "DOMAIN-SUFFIX,bing.net,DIRECT",
@@ -217,9 +236,11 @@ def patch_clash(payload):
     rules = config.get("rules", [])
     if not isinstance(rules, list):
         raise ValueError("Clash rules is not a list")
-    config["rules"] = protected_rules + [
+    # Keep captured STUN/TURN and UDP on the proxy before broad regional direct rules.
+    priority_rules = protected_rules + [WEBRTC_ROUTE, PUBLIC_UDP_ROUTE]
+    config["rules"] = priority_rules + [
         rule for rule in rules
-        if rule != quic_guard and not (isinstance(rule, str) and any(
+        if rule not in priority_rules and not (isinstance(rule, str) and any(
             rule.startswith(f"DOMAIN-SUFFIX,{domain},")
             for domain in protected_domains
         ))
@@ -380,6 +401,8 @@ def patch_clash(payload):
             "DOMAIN-SUFFIX,ac.cn," + DIRECT_V6_NAME,
         } if cn_rule in unique_rules else set()
         lan_rules = [f"IP-CIDR,{cidr},DIRECT,no-resolve" for cidr in LAN_BYPASS_CIDRS]
+        lan_rules.extend(rule for rule in unique_rules if rule in LAN_DIRECT_RULES)
+        lan_rules.extend(LOCAL_MULTICAST_AND_IPV6)
         config["rules"] = lan_rules + [
             rule for rule in unique_rules if rule not in redundant and rule not in lan_rules
         ]
