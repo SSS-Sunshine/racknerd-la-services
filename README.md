@@ -36,3 +36,7 @@ python -m unittest discover -s tests -v
 ```
 
 部署与排障说明见 [docs/deployment.md](docs/deployment.md) 和 [docs/operations.md](docs/operations.md)。
+
+## License
+
+Released under the [MIT License](LICENSE).
