@@ -1169,22 +1169,6 @@ def patch_clash(la_payload, uslite_payload=None):
         chosen["name"] = region_label
         return chosen
 
-    def pick_tcp_node(nodes, region_label):
-        # Emergency TCP fallback (VLESS WS+TLS on 443/TCP) for networks with strict UDP/QUIC QoS
-        for p in nodes:
-            if p.get("type") == "vless" and not is_ipv6_proxy(p):
-                chosen = copy.deepcopy(p)
-                chosen["name"] = region_label
-                chosen["udp"] = True
-                return chosen
-        for p in nodes:
-            if p.get("type") == "vless":
-                chosen = copy.deepcopy(p)
-                chosen["name"] = region_label
-                chosen["udp"] = True
-                return chosen
-        return None
-
     la_leaf = pick_primary_node(la_proxies, LA_REGION_NAME)
     final_proxies = [direct_dual_proxy, la_leaf]
     top_regions = [LA_REGION_NAME]
@@ -1193,12 +1177,6 @@ def patch_clash(la_payload, uslite_payload=None):
         ul_leaf = pick_primary_node(uslite_proxies, USLITE_REGION_NAME)
         final_proxies.append(ul_leaf)
         top_regions.append(USLITE_REGION_NAME)
-
-    la_tcp_label = f"{LA_REGION_NAME}-TCP"
-    la_tcp_leaf = pick_tcp_node(la_proxies, la_tcp_label)
-    if la_tcp_leaf:
-        final_proxies.append(la_tcp_leaf)
-        top_regions.append(la_tcp_label)
 
     config["proxies"] = final_proxies
     config["proxy-groups"] = [

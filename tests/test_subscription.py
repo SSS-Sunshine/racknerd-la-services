@@ -36,10 +36,7 @@ class SubscriptionTests(unittest.TestCase):
         )
         groups = {g['name']: g for g in y['proxy-groups']}
         self.assertIn(m.TOP_GROUP_NAME, groups)
-        self.assertEqual(
-            groups[m.TOP_GROUP_NAME]['proxies'],
-            [m.LA_REGION_NAME, m.USLITE_REGION_NAME, f'{m.LA_REGION_NAME}-TCP'],
-        )
+        self.assertEqual(groups[m.TOP_GROUP_NAME]['proxies'], [m.LA_REGION_NAME, m.USLITE_REGION_NAME])
         self.assertEqual(groups['GLOBAL']['proxies'][0], m.TOP_GROUP_NAME)
         self.assertTrue(y['geo-auto-update'])
         self.assertEqual(y['geo-update-interval'], 24)
