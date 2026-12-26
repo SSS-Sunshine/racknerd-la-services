@@ -1,0 +1,24 @@
+# Copy to /etc/systemd/network/10-netplan-eth0.network.d/60-ipv6-pool.conf on the secondary node.
+# Managed natively by systemd-networkd so netplan/systemd restarts never flush the per-user IPv6 pool.
+# Addresses below are RFC 3849 documentation examples; replace with your assigned /64 subnet.
+
+[Address]
+Address=2001:db8:1::1/64
+PreferredLifetime=forever
+DuplicateAddressDetection=none
+
+# Dedicated per-user outbound IPv6 pool (PreferredLifetime=0 keeps host traffic on ::1)
+[Address]
+Address=2001:db8:1:1::100/64
+PreferredLifetime=0
+DuplicateAddressDetection=none
+
+[Address]
+Address=2001:db8:1:1::101/64
+PreferredLifetime=0
+DuplicateAddressDetection=none
+
+[Address]
+Address=2001:db8:1:1::102/64
+PreferredLifetime=0
+DuplicateAddressDetection=none

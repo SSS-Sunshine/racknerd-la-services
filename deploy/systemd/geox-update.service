@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily atomic update for GeoIP, GeoSite, Country, and ASN databases
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/racknerd-la-services.env
+ExecStart=/usr/local/sbin/update-geox-db.sh

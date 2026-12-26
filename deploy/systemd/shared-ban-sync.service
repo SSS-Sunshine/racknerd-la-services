@@ -1,0 +1,8 @@
+[Unit]
+Description=Bidirectional zero-overhead nftables Fail2ban sync between primary and secondary nodes
+After=network-online.target fail2ban.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/racknerd-la-services.env
+ExecStart=/usr/bin/python3 /usr/local/sbin/shared-ban-sync.py
